@@ -130,6 +130,11 @@ final class WallpaperPlayer {
         }
     }
 
+    /** Place the intro above a decoded wallpaper but below every interactive Home layer. */
+    int introLayerIndex() {
+        return current != null && image.getParent() == root ? root.indexOfChild(image) + 1 : -1;
+    }
+
     void start() {
         active = true;
         update();
