@@ -135,6 +135,11 @@ final class WallpaperPlayer {
         return current != null && image.getParent() == root ? root.indexOfChild(image) + 1 : -1;
     }
 
+    /** Restore the one fixed poster before starting the intro after a memory trim. */
+    void ensureIntroPoster() {
+        if (current == null && files.size() == 1 && image.getParent() == root) showFirst();
+    }
+
     void start() {
         active = true;
         update();
@@ -298,7 +303,7 @@ final class WallpaperPlayer {
         if (old != null && old != bitmap) image.postDelayed(old::recycle, 500);
     }
 
-    private Bitmap decode(File file) {
+    Bitmap decode(File file) {
         try {
             BitmapFactory.Options options = new BitmapFactory.Options();
             options.inJustDecodeBounds = true;

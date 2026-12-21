@@ -146,6 +146,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private FrameLayout root;
     private WallpaperPlayer wallpaperPlayer;
     private HomeIntro homeIntro;
+    private StudioGallery studioGallery;
     private GlassView glass;
     private View ambient;
     private TextView heroName;
@@ -529,6 +530,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         homeIntro = new HomeIntro(root, wallpaperPlayer, cfg,
                 savedInstanceState == null && getIntent() != null
                         && Intent.ACTION_MAIN.equals(getIntent().getAction()));
+        studioGallery = StudioGallery.create(root, wallpaperPlayer, cfg);
+        if (studioGallery != null) homeIntro.onFinished(studioGallery::introFinished);
         sky = findViewById(R.id.sky);
         sky.setIntensity(cfg.skyIntensity);
         glass = findViewById(R.id.glass);
@@ -775,8 +778,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             @Override
             public void onScrolled(@NonNull RecyclerView rv, int dx, int dy) {
                 if (wallpaperPlayer == null) return;
-                wallpaperPlayer.scrolledAway(rv.canScrollVertically(-1)
-                        && rv.computeVerticalScrollOffset() > captionScrollSlop);
+                boolean away = rv.canScrollVertically(-1)
+                        && rv.computeVerticalScrollOffset() > captionScrollSlop;
+                wallpaperPlayer.scrolledAway(away);
+                if (studioGallery != null) studioGallery.scrolledAway(away);
             }
         });
 
@@ -1182,6 +1187,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (gameDay != null) gameDay.start();
         sky.update();
         wallpaperPlayer.start();
+        if (studioGallery != null) studioGallery.resume(homeIntro.isArmed());
         homeIntro.resume();
         handler.postDelayed(minuteTick, MINUTE_MS);
         if (festive && lamp != null) {
@@ -1338,6 +1344,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     @Override
     public void onUserInteraction() {
         super.onUserInteraction();
+        if (studioGallery != null) studioGallery.interact();
         restartIdleClock();
     }
 
@@ -1357,6 +1364,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         cancelHoldOk();
         root.removeCallbacks(showIdleClock);
         endReorder();   // Home or another app while reordering keeps the order so far
+        if (studioGallery != null) studioGallery.pause();
         homeIntro.cancel();
         wallpaperPlayer.stop();
         stopAmbientAnimation();
@@ -1386,6 +1394,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         handler.removeCallbacks(clockCheck);
         stopped = true;
         homeIntro.arm();
+        if (studioGallery != null) studioGallery.resetToPoster();
         tileRefresh.onStop();
         // With a key helper on, the process stays in the foreground: Android sends RUNNING_LOW once, often while
         // Home is still in front (which keeps everything), and calls onTrimMemory again only when the level
@@ -1420,6 +1429,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
+        if (studioGallery != null) studioGallery.focus(hasFocus);
         if (hasFocus) {
             startPendingSettingsReorder();
             if (libraryFocusPending && appLibrary == null) focusLibrary();
@@ -1459,6 +1469,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             unregisterReceiver(storageReceiver);
             waitingForStorage = false;
         }
+        if (studioGallery != null) studioGallery.close();
         homeIntro.cancel();
         wallpaperPlayer.close();
         ConnectivityManager cm = getApplicationContext().getSystemService(ConnectivityManager.class);   // as registered
@@ -1506,7 +1517,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
         // A real key, not onUserInteraction: that also runs when the firmware starts Live TV over Home at power-on.
-        if (event.getAction() == KeyEvent.ACTION_DOWN) HomeKeyService.keyOnHome();
+        if (event.getAction() == KeyEvent.ACTION_DOWN) {
+            HomeKeyService.keyOnHome();
+            if (studioGallery != null) studioGallery.interact();
+        }
         if (homeIgnoreChannelKeys && RemoteKeys.isChannelKey(event.getKeyCode())) return true;
         // Vendor keys (TCL Netflix button, 4062) never reach the key services, only the focused window, so their
         // "hold:" entries run here too or nowhere. Only while resumed: onPause releases Home's holds, and a DOWN

@@ -30,6 +30,8 @@ final class HomeIntro {
     private final WallpaperPlayer wallpaper;
     private final File clip;
     private boolean armed;
+    private Runnable finished = () -> {};
+    private boolean pending;
     private TextureView view;
     private MediaPlayer player;
     private Surface surface;
@@ -50,6 +52,10 @@ final class HomeIntro {
         }
     }
 
+    boolean isArmed() { return armed; }
+
+    void onFinished(Runnable action) { finished = action; }
+
     /** Only a fully stopped activity re-arms the entrance, not focus changes or repeated HOME. */
     void arm() { armed = true; }
 
@@ -61,6 +67,8 @@ final class HomeIntro {
     void resume() {
         if (!armed) return;
         armed = false;
+        pending = true;
+        wallpaper.ensureIntroPoster();
         root.removeCallbacks(begin);
         root.post(begin);
     }
@@ -70,6 +78,7 @@ final class HomeIntro {
         if (clip == null || !clip.isFile() || clip.length() <= 0
                 || clip.length() > MAX_BYTES || layer < 0 || !root.isHardwareAccelerated()) {
             Log.i(TAG, "skip: no compatible local video/poster or hardware layer");
+            finish("skip");
             return;
         }
         if (view != null) return;
@@ -95,6 +104,7 @@ final class HomeIntro {
                     root.removeCallbacks(timeout);
                     releaseMedia();
                     root.post(() -> root.removeView(texture));
+                    notifyFinished();
                 }
                 return true;
             }
@@ -181,6 +191,13 @@ final class HomeIntro {
             root.removeView(old);
             Log.i(TAG, reason);
         }
+        notifyFinished();
+    }
+
+    private void notifyFinished() {
+        if (!pending) return;
+        pending = false;
+        finished.run();
     }
 
     private void releaseMedia() {
