@@ -1019,7 +1019,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             android.widget.TextClock date = findViewById(R.id.date);
             date.setFormat12Hour("EEE, d MMM");
             date.setFormat24Hour("EEE, d MMM");
-            date.setTextAllCaps(false);
+            date.setAllCaps(false);
             date.setLetterSpacing(0f);
             executivePanel = new ExecutivePanel(root, this::showExecutiveApps,
                     () -> (btnInputs.getVisibility() == View.VISIBLE ? btnInputs : firstTopButton()).requestFocus(),
