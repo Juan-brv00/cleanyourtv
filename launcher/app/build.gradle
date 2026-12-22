@@ -13,8 +13,8 @@ android {
         applicationId 'com.gathin.tvhome.bmw'
         minSdk 26
         targetSdk 34
-        versionCode 21
-        versionName '3.8-bmw-dev.5'
+        versionCode 22
+        versionName '3.8-bmw-final.1'
         // BOOT_LISTING=1 (build-and-install): builds BootListing enabled, for Hisense's Launch Management (#3304).
         manifestPlaceholders = [
             bootListing: providers.gradleProperty('bootListing').getOrElse('false'),

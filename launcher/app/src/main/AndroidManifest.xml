@@ -96,8 +96,13 @@
             android:clearTaskOnLaunch="true"
             android:configChanges="orientation|screenSize|keyboard|keyboardHidden|uiMode"
             android:screenOrientation="landscape">
-            <!-- DEV only: intentionally no HOME filter. The stable launcher remains HOME. -->
-            <!-- Listed in the TV's own app list, so it can be opened from the stock home screen too. -->
+            <!-- Eligible for the Android HOME role. Installation alone does not select the launcher. -->
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <!-- Keep launching from the TV's app list available for verification and recovery. -->
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
