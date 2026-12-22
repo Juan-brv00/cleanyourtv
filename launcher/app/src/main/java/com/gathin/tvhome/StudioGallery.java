@@ -41,6 +41,7 @@ final class StudioGallery {
     private final Runnable tick = this::advance;
     private final View.OnLayoutChangeListener layoutListener;
     private boolean closed, loading, atTop = true;
+    private boolean executiveLayout;
     private int index, generation;
     private ImageView shown, incoming;
 
@@ -112,9 +113,9 @@ final class StudioGallery {
         int w = root.getWidth(), h = root.getHeight();
         if (w <= 0 || h <= 0) return;
         FrameLayout.LayoutParams p = (FrameLayout.LayoutParams) title.getLayoutParams();
-        p.width = Math.round(w * 0.29f);
-        p.leftMargin = Math.round(w * 0.06f);
-        p.topMargin = Math.round(h * 0.245f);
+        p.width = Math.round(w * (executiveLayout ? 0.326f : 0.29f));
+        p.leftMargin = Math.round(w * (executiveLayout ? 0.029f : 0.06f));
+        p.topMargin = Math.round(h * (executiveLayout ? 0.145f : 0.245f));
         title.setLayoutParams(p);
         model.setTextSize(TypedValue.COMPLEX_UNIT_PX, h * 0.050f);
         int emblemSize = Math.round(h * 0.078f);
@@ -124,6 +125,11 @@ final class StudioGallery {
         logo.topMargin = Math.round(h * 0.018f);
         logo.gravity = Gravity.CENTER_HORIZONTAL;
         emblem.setLayoutParams(logo);
+    }
+
+    void setExecutiveLayout(boolean executive) {
+        executiveLayout = executive;
+        positionTitle();
     }
 
     private static FrameLayout.LayoutParams full() {

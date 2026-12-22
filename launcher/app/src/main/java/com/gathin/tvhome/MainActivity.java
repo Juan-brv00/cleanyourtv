@@ -147,6 +147,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private WallpaperPlayer wallpaperPlayer;
     private HomeIntro homeIntro;
     private StudioGallery studioGallery;
+    private ExecutivePanel executivePanel;
     private GlassView glass;
     private View ambient;
     private TextView heroName;
@@ -781,7 +782,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 boolean away = rv.canScrollVertically(-1)
                         && rv.computeVerticalScrollOffset() > captionScrollSlop;
                 wallpaperPlayer.scrolledAway(away);
-                if (studioGallery != null) studioGallery.scrolledAway(away);
+                if (studioGallery != null && !executiveVisible()) studioGallery.scrolledAway(away);
             }
         });
 
@@ -1014,10 +1015,63 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                     .removeCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
                     .build(), vpnCallback);
         }
+        if (cfg.bmwExecutive && studioGallery != null) {
+            android.widget.TextClock date = findViewById(R.id.date);
+            date.setFormat12Hour("EEE, d MMM");
+            date.setFormat24Hour("EEE, d MMM");
+            date.setTextAllCaps(false);
+            date.setLetterSpacing(0f);
+            executivePanel = new ExecutivePanel(root, this::showExecutiveApps,
+                    () -> (btnInputs.getVisibility() == View.VISIBLE ? btnInputs : firstTopButton()).requestFocus(),
+                    this::open);
+            refreshExecutivePanel();
+            showExecutiveHome();
+        }
         // Not after recreate(): the launch intent survives it and would open the settings again.
         if (savedInstanceState == null && !openLauncherSettingsIfAsked(getIntent()) && !openLibraryIfAsked(getIntent())) {
             openInputsIfAsked(getIntent());
         }
+    }
+
+    /** The opt-in Executive home keeps the original grid alive for the full app catalogue. */
+    private boolean executiveVisible() {
+        return executivePanel != null && executivePanel.getVisibility() == View.VISIBLE;
+    }
+
+    private void refreshExecutivePanel() {
+        if (executivePanel == null || adapter == null) return;
+        List<String> candidates = new ArrayList<>();
+        for (int i = 0; i < adapter.appCount(); i++) {
+            String pkg = adapter.packageAt(i);
+            if (pkg != null && !hiddenApps.contains(pkg)) candidates.add(pkg);
+        }
+        executivePanel.refresh(candidates);
+    }
+
+    private void showExecutiveHome() {
+        if (executivePanel == null) return;
+        cancelPendingFocusScroll();
+        grid.stopScroll();
+        grid.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        grid.setVisibility(View.INVISIBLE);
+        glass.animate().cancel();
+        glass.setAlpha(0f);
+        glassShown = false;
+        executivePanel.setVisibility(View.VISIBLE);
+        if (studioGallery != null) {
+            studioGallery.scrolledAway(false);
+            studioGallery.setExecutiveLayout(true);
+        }
+        executivePanel.post(executivePanel::focusLast);
+    }
+
+    private void showExecutiveApps() {
+        if (executivePanel == null) return;
+        executivePanel.setVisibility(View.GONE);
+        grid.setVisibility(View.VISIBLE);
+        grid.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
+        if (studioGallery != null) studioGallery.setExecutiveLayout(false);
+        grid.post(() -> focusTile(0));
     }
 
     /**
@@ -1105,6 +1159,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (openLibraryIfAsked(intent)) return;
         if (openInputsIfAsked(intent)) return;
         if (intent == null || !intent.hasCategory(Intent.CATEGORY_HOME)) return;
+        if (executivePanel != null) showExecutiveHome();
         if (gameDay != null && !stopped) gameDay.read();
         grid.scrollToPosition(0);
         lastFocused = 0;
@@ -1320,6 +1375,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         lastFocusedKey = returnKey;
         lastFocused = returnSlot;
         packageSequence = currentPackageSequence(packageSequence);
+        refreshExecutivePanel();
     }
 
     /**
@@ -1469,6 +1525,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             unregisterReceiver(storageReceiver);
             waitingForStorage = false;
         }
+        if (executivePanel != null) {
+            executivePanel.close();
+            executivePanel = null;
+        }
         if (studioGallery != null) studioGallery.close();
         homeIntro.cancel();
         wallpaperPlayer.close();
@@ -1595,6 +1655,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
     /** The reorder button: turns the mode on (focus goes back to the last tile), or off again. */
     private void toggleReorder() {
+        if (executiveVisible()) showExecutiveApps();
         if (reordering) {
             endReorder();
             return;
@@ -1858,6 +1919,11 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     @Override
     @SuppressWarnings("deprecation")
     public void onBackPressed() {
+        // Back from the full app grid returns to the Executive home.
+        if (executivePanel != null && !executiveVisible()) {
+            showExecutiveHome();
+            return;
+        }
         // Home screen: Back goes nowhere, unless back_opens_clock is on.
         if (backOpensClock) startActivity(new Intent(this, ClockActivity.class));
     }
@@ -2731,6 +2797,11 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     }
 
     private void focusLibrary() {
+        if (executiveVisible()) {
+            libraryFocusPending = false;
+            executivePanel.focusLast();
+            return;
+        }
         cancelPendingFocusScroll();
         int position = adapter.appCount();
         if (!adapter.isLibraryAt(position)) return;
@@ -2778,6 +2849,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
     private void focusTile(int position) {
         libraryFocusPending = false;
+        if (executiveVisible()) {
+            executivePanel.focusLast();
+            return;
+        }
         cancelPendingFocusScroll();
         if (adapter.appCount() == 0) {
             if (adapter.isLibraryAt(0)) focusLibrary();

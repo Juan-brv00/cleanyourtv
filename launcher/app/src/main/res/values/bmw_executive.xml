@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="bmw_executive_favourites" tools:ignore="MissingTranslation">Favourites</string>
+    <string name="bmw_executive_all_apps" tools:ignore="MissingTranslation">All apps</string>
+</resources>
