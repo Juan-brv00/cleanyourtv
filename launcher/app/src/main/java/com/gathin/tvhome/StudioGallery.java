@@ -31,7 +31,8 @@ final class StudioGallery {
     private final FrameLayout root, layer;
     private final WallpaperPlayer wallpaper;
     private final LinearLayout title;
-    private final TextView model, trim, details;
+    private final TextView model;
+    private final ImageView emblem;
     private final List<File> photos = new ArrayList<>();
     private final StudioIdle idle = new StudioIdle();
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -60,7 +61,7 @@ final class StudioGallery {
         File poster = config.wallpapers.get(0);
         photos.add(poster);
         File dir = new File(poster.getParentFile(), ThemeFiles.WALLPAPERS);
-        for (String name : new String[]{"02-profile.jpg", "03-rear.jpg"}) {
+        for (String name : new String[]{"02-profile.jpg", "03-rear.jpg", "04-front-alt.jpg"}) {
             File file = new File(dir, name);
             if (file.isFile() && file.length() > 0 && file.length() <= 10L * 1024 * 1024) photos.add(file);
         }
@@ -72,13 +73,19 @@ final class StudioGallery {
         root.addView(layer, slot, full());
         title = new LinearLayout(root.getContext());
         title.setOrientation(LinearLayout.VERTICAL);
-        title.setGravity(Gravity.LEFT);
+        title.setGravity(Gravity.CENTER_HORIZONTAL);
         title.setFocusable(false);
         title.setClickable(false);
         title.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         model = line("BMW F30", 0xFFF1F3F0, "sans-serif-light", 0.01f);
-        trim = line("LUXURY", 0xFFA3BBAE, "sans-serif-medium", 0.27f);
-        details = line("320i  ·  2013", 0xFFB9C2BE, "sans-serif", 0.06f);
+        model.setGravity(Gravity.CENTER_HORIZONTAL);
+        emblem = new ImageView(root.getContext());
+        emblem.setImageResource(R.drawable.bmw_roundel);
+        emblem.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        emblem.setFocusable(false);
+        emblem.setClickable(false);
+        emblem.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        title.addView(emblem, new LinearLayout.LayoutParams(1, 1));
         root.addView(title, slot + 1, new FrameLayout.LayoutParams(1, -2, Gravity.TOP | Gravity.LEFT));
         layoutListener = (v, l, t, r, b, ol, ot, or, ob) -> {
             if (r-l != or-ol || b-t != ob-ot) positionTitle();
@@ -110,10 +117,13 @@ final class StudioGallery {
         p.topMargin = Math.round(h * 0.245f);
         title.setLayoutParams(p);
         model.setTextSize(TypedValue.COMPLEX_UNIT_PX, h * 0.050f);
-        trim.setTextSize(TypedValue.COMPLEX_UNIT_PX, h * 0.027f);
-        details.setTextSize(TypedValue.COMPLEX_UNIT_PX, h * 0.018f);
-        trim.setPadding(0, Math.round(h * .01f), 0, 0);
-        details.setPadding(0, Math.round(h * .012f), 0, 0);
+        int emblemSize = Math.round(h * 0.078f);
+        LinearLayout.LayoutParams logo = (LinearLayout.LayoutParams) emblem.getLayoutParams();
+        logo.width = emblemSize;
+        logo.height = emblemSize;
+        logo.topMargin = Math.round(h * 0.018f);
+        logo.gravity = Gravity.CENTER_HORIZONTAL;
+        emblem.setLayoutParams(logo);
     }
 
     private static FrameLayout.LayoutParams full() {

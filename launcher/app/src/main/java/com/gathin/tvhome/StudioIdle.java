@@ -2,7 +2,7 @@ package com.gathin.tvhome;
 
 /** Pure foreground/idle gate. All times are monotonic milliseconds. */
 final class StudioIdle {
-    static final long INTERVAL_MS = 20_000;
+    static final long INTERVAL_MS = 4_000;
     private long deadline;
     private boolean resumed, focused, atTop = true, intro;
 

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="100dp"
+    android:height="100dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <!-- Small, locally rendered roundel: sharp at TV density and no network assets. -->
+    <path android:fillColor="#D7DCE0" android:pathData="M50,1 A49,49 0,1 1,50,99 A49,49 0,1 1,50,1 Z"/>
+    <path android:fillColor="#111315" android:pathData="M50,3 A47,47 0,1 1,50,97 A47,47 0,1 1,50,3 Z"/>
+    <path android:fillColor="#E4E7E9" android:pathData="M50,19 A31,31 0,1 1,50,81 A31,31 0,1 1,50,19 Z"/>
+    <path android:fillColor="#F9FAFB" android:pathData="M50,21 A29,29 0,1 1,50,79 A29,29 0,1 1,50,21 Z"/>
+    <path android:fillColor="#1287D4" android:pathData="M50,50 L21,50 A29,29 0,0 1,50,21 Z M50,50 L79,50 A29,29 0,0 1,50,79 Z"/>
+    <!-- Letterforms built from paths so no font, bitmap or external service is required. -->
+    <group android:rotation="-50" android:pivotX="50" android:pivotY="50">
+        <group android:pivotX="50" android:pivotY="6" android:scaleX="0.88" android:scaleY="0.78">
+        <path android:fillColor="#FFFFFF" android:fillType="evenOdd" android:pathData="M44,6 L51,6 Q56,6 56,10 Q56,13 53.5,14 Q57,15 57,18 Q57,22 51,22 L44,22 Z M47.2,9 L47.2,12.5 L51,12.5 Q53,12.5 53,10.8 Q53,9 51,9 Z M47.2,15.2 L47.2,19 L51.2,19 Q53.8,19 53.8,17.1 Q53.8,15.2 51.2,15.2 Z"/>
+        </group>
+    </group>
+    <path android:fillColor="#FFFFFF" android:pathData="M42,6 L45.6,6 L50,14.4 L54.4,6 L58,6 L58,17 L54.8,17 L54.8,11.5 L51.3,17 L48.7,17 L45.2,11.5 L45.2,17 L42,17 Z"/>
+    <group android:rotation="50" android:pivotX="50" android:pivotY="50">
+        <group android:pivotX="50" android:pivotY="6" android:scaleX="0.88" android:scaleY="0.78">
+        <path android:fillColor="#FFFFFF" android:pathData="M40.5,6 L44,6 L46.3,15.3 L48.4,8 L51.6,8 L53.7,15.3 L56,6 L59.5,6 L55.5,21 L52,21 L50,14 L48,21 L44.5,21 Z"/>
+        </group>
+    </group>
+</vector>
