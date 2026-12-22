@@ -148,6 +148,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private HomeIntro homeIntro;
     private StudioGallery studioGallery;
     private ExecutivePanel executivePanel;
+    private ExecutiveTimeView executiveTime;
     private GlassView glass;
     private View ambient;
     private TextView heroName;
@@ -1024,6 +1025,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             executivePanel = new ExecutivePanel(root, this::showExecutiveApps,
                     () -> (btnInputs.getVisibility() == View.VISIBLE ? btnInputs : firstTopButton()).requestFocus(),
                     this::open);
+            executiveTime = new ExecutiveTimeView(root);
             refreshExecutivePanel();
             showExecutiveHome();
         }
@@ -1058,6 +1060,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         glass.setAlpha(0f);
         glassShown = false;
         executivePanel.setVisibility(View.VISIBLE);
+        updateClockVisibility();
         if (studioGallery != null) {
             studioGallery.scrolledAway(false);
             studioGallery.setExecutiveLayout(true);
@@ -1068,6 +1071,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private void showExecutiveApps() {
         if (executivePanel == null) return;
         executivePanel.setVisibility(View.GONE);
+        updateClockVisibility();
         grid.setVisibility(View.VISIBLE);
         grid.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
         if (studioGallery != null) studioGallery.setExecutiveLayout(false);
@@ -1205,6 +1209,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             recreate();
             return;
         }
+        if (executiveTime != null) updateClockVisibility();
         restartIdleClock();
         promptsPaused = false;
         if (grid.getAdapter() == null) grid.setAdapter(adapter);   // dropped by onTrimMemory
@@ -1414,6 +1419,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         super.onPause();
         resumed = false;
         inFront = false;
+        if (executiveTime != null) executiveTime.pauseUpdates();
         // No UP reaches a paused Home, so a vendor-key hold it saw go down would still open its app later.
         // Only Home's own share is dropped: a key service that saw the same DOWN keeps its hold.
         RemoteKeys.release(this);
@@ -1524,6 +1530,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             handler.removeCallbacks(storageTimeout);
             unregisterReceiver(storageReceiver);
             waitingForStorage = false;
+        }
+        if (executiveTime != null) {
+            executiveTime.close();
+            executiveTime = null;
         }
         if (executivePanel != null) {
             executivePanel.close();
@@ -2900,7 +2910,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
     private void updateClockVisibility() {
         boolean valid = System.currentTimeMillis() >= TIME_VALID_AFTER_MS;
-        clockBlock.setVisibility(valid ? View.VISIBLE : View.INVISIBLE);
+        // INVISIBLE keeps the header measured so the real top buttons never move.
+        boolean executive = executiveVisible();
+        clockBlock.setVisibility(valid && !executive ? View.VISIBLE : View.INVISIBLE);
+        if (executiveTime != null) executiveTime.setShown(valid && executive, resumed);
         handler.removeCallbacks(clockCheck);
         if (valid) {
             updateGreeting();
